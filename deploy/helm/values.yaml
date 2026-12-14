@@ -1,0 +1,6 @@
+# Render-only defaults. Supply an immutable image, pre-initialized claim and Secret.
+image: ""
+stateClaim: ""
+credentials: ""
+origin: https://weather.invalid
+preview: true

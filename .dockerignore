@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!server.py
+!server_lab.py
+!gate.py
+!deploy/policy.json
+!clients/duckguard.py
+!requirements-server.txt

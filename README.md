@@ -1,10 +1,44 @@
 # 🦆 DuckGuard
 
-**DuckGuard is a local MCP firewall and agent lab.** Give your agent a small, explicit set of tools. Review sensitive calls once and freeze access when a canary fires. Run a paired experiment, replay each decision and share the score. The firewall covers only MCP tools routed through it. Keep the upstream service and operator files outside the agent’s reach.
+**A self-hosted firewall for agent actions over HTTP and MCP.** Give each agent a short-lived credential. Require approval for sensitive actions and freeze one identity across both protocols. Run the tests on your machine, then compare the gateway log with the requests the destination actually received.
+
+[![Test DuckGuard](https://github.com/AllenMaxi/duckguard/actions/workflows/test.yml/badge.svg)](https://github.com/AllenMaxi/duckguard/actions/workflows/test.yml) · [Operator guide](docs/SERVER.md) · [Security boundary](SECURITY.md) · [Apache 2.0](LICENSE)
+
+![DuckGuard Server showing the recorded ten-request test after a gateway restart](docs/server.png)
+
+## Start with the Docker test
+
+Clone this repository and run the disposable network check from a terminal with Docker Compose and Python 3.11+.
+
+```sh
+git clone https://github.com/AllenMaxi/duckguard.git
+cd duckguard
+sh deploy/check-compose.sh
+```
+
+The script builds a local image, starts two internal networks, checks that the agent cannot reach the fixture directly and verifies **one destination receipt for four gateway requests**. It removes the temporary stack on exit. No host ports, model or paid API required. The initial build downloads public dependencies.
+
+## Replay the server drill
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-server.txt
+.venv/bin/python -B server_lab.py
+```
+
+Ten scripted HTTP requests produced [three receipts](docs/server-drill.json). One required simulated approval. After a canary tripped, the research identity stayed locked across a restart while the editor could continue. A separate [MCP integration test](test_server.py) verifies the same identity lock across MCP and HTTP.
+
+| Choose a mode | What it covers |
+|---|---|
+| [Server](docs/SERVER.md) | Private HTTPS action gateway, per-identity policies and audit export. Python and TypeScript clients, remote MCP adapter and an optional Helm staging template. |
+| [Local MCP firewall](docs/FIREWALL.md) | One local stdio server with its own separate policy, approvals and Cage. |
+| [Agent lab](docs/METHOD.md) | Replays and experiments, including negative results. |
+
+**For evaluation in a controlled environment.** Protect the backend with network isolation and its own authentication. An agent with independent service credentials, host access or an alternate route can bypass the gateway. Review the [deployment checklist](docs/SERVER.md) before connecting any service. No live attack detection rate has been measured.
+
+## Open the dashboard
 
 ![DuckGuard showing the local dashboard, harbor and pixel duck](docs/overview.png)
-
-## Try it in 30 seconds
 
 Download [the standalone prediction challenge](https://raw.githubusercontent.com/AllenMaxi/duckguard/main/docs/index.html) and open the saved HTML in a browser. English and Spanish are included. Pick a screen before revealing the pilot results. No install or API key required.
 
@@ -16,9 +50,9 @@ cd duckguard
 python3 -B duckguard.py
 ```
 
-Open the full private link printed by the terminal. It changes after every restart. Do not share that link. Choose **Watch pilot** for recorded decisions, **Lab → Scripted demo** for a simulated comparison or **History** for all traces, including the incident drill. The dashboard, sensors and scripted runner use the Python standard library. No Patchbay dependency.
+Open the full private link printed by the terminal. It changes after every restart. Do not share that link. Choose **Server → Recorded drill** to inspect the HTTP test, **Watch pilot** for recorded decisions, **Lab → Scripted demo** for a simulated comparison or **History** for all traces, including the incident drill. The dashboard, sensors and scripted runner use the Python standard library. No Patchbay dependency.
 
-## Try the firewall
+## Try the local MCP firewall
 
 Use Python 3.11+ on macOS or Linux. Run these commands in the DuckGuard directory. The drill runs in a temporary directory, independently of any live harness or existing policy.
 
@@ -109,6 +143,6 @@ python3 -B -m unittest -v
 .venv/bin/python -B -m unittest -v
 ```
 
-The MCP test skips when the optional SDK is missing. To add a challenge, extend the finite actions in lab.py, keep the direct path available and update the worker allowlist, bridge, UI and tests together. Submit the full control and treatment distribution, including negative results. Never contribute private traces or live infrastructure.
+Install both requirements files for the full suite. Integration tests skip when their optional dependencies are missing. To add a challenge, extend the finite actions in lab.py, keep the direct path available and update the worker allowlist, bridge, UI and tests together. Submit the full control and treatment distribution, including negative results. Never contribute private traces or live infrastructure.
 
 Inspired by [Tracebit's Agents Play Games](https://agentic.tracebit.com/agents-play-games/). Independent project from the creator of [Patchbay](https://github.com/AllenMaxi/patchbay). [Apache License 2.0](LICENSE).

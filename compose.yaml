@@ -1,0 +1,61 @@
+# Isolated demo only. All three volumes contain disposable lab data.
+x-node: &node
+  image: duckguard-local:0.3
+  pull_policy: never
+  read_only: true
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 64
+  mem_limit: 160m
+  cpus: 0.6
+  init: true
+  logging:
+    driver: local
+    options: {max-size: "2m", max-file: "2"}
+
+x-health: &health
+  interval: 3s
+  timeout: 2s
+  retries: 10
+
+services:
+  setup:
+    <<: *node
+    build: .
+    network_mode: none
+    command: ["python", "server_lab.py", "setup"]
+    volumes: [state:/state, vault:/vault, client:/client]
+  fixture:
+    <<: *node
+    command: ["python", "server_lab.py", "fixture"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    networks: [backend]
+    volumes: [vault:/vault]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8845/healthz',timeout=1)"]
+  gateway:
+    <<: *node
+    command: ["python", "server_lab.py", "gateway"]
+    depends_on:
+      fixture: {condition: service_healthy}
+    networks: [agents, backend]
+    volumes: [state:/state]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8844/healthz',timeout=1)"]
+  agent:
+    <<: *node
+    profiles: [probe]
+    networks: [agents]
+    volumes: [client:/client:ro]
+    command: ["python", "server_lab.py", "probe"]
+networks:
+  agents: {internal: true}
+  backend: {internal: true}
+volumes:
+  state:
+  vault:
+  client:

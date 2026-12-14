@@ -61,6 +61,11 @@ def policy(data):
         type(p["args"]) is list
         and all(type(a) is str and "\x00" not in a for a in p["args"])
     )
+    validate_rules(p)
+    return p
+
+
+def validate_rules(p):
     for field in ("max_per_minute", "deny_limit"):
         require(type(p[field]) is int and 1 <= p[field] <= 120)
     require(type(p["tools"]) is dict and 1 <= len(p["tools"]) <= 64)
@@ -103,6 +108,10 @@ def init(data, config):
     ) as f:
         json.dump(config, f, indent=2)
     policy(data)
+    init_storage(data)
+
+
+def init_storage(data):
     fd = os.open(data / STORE, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
     os.close(fd)
     with closing(sqlite3.connect(data / STORE)) as db:

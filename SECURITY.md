@@ -1,6 +1,14 @@
 # Security boundary
 
-This is a research prototype for a trusted, single-user workstation. Keep both ports on loopback. Do not tunnel, reverse-proxy, forward or expose the dashboard, sensor service or inference server. The dashboard API requires a new random bearer token each time the server starts. Open the full private terminal link. The browser removes the token from the URL and keeps it in tab session storage. Never share the link, terminal output or browser state. Restart to invalidate all sessions. The static shell and standalone public challenge need no authorization. Anyone with access to this OS account, terminal or browser may still obtain access.
+## DuckGuard Server
+
+This is an early release for private evaluation. Use the [staging checklist](docs/SERVER.md). Only explicit HTTP actions and calls via the remote adapter share the server's admission checks. Never expose the dashboard or the Docker lab. Use a private, rate-limited TLS ingress, one trusted operator, separate agent credentials and a backend that rejects independent access. Untrusted callers must have no access to the operator account, policy, storage, control plane, alternate service credentials or deployment labels.
+
+The server checks permissions before dispatch. Tokens are transferable bearer secrets. A stolen token can exercise the same authority as its owner until expiry or revocation. No proof of model identity, distributed locks, rollback, protection against resource exhaustion or automatic process termination is provided. Authorized responses may still contain sensitive data or malicious instructions. Require least privilege at the service as well. Limit both ingress and egress, restrict DNS and confirm behavior with destination logs. Operator files and local audit logs are mutable. A preview can change local admission state.
+
+## Local dashboard and lab
+
+The dashboard and lab are designed for a trusted, single-user workstation. Keep both local ports on loopback. Do not tunnel, reverse-proxy, forward or expose the dashboard, sensor service or inference server. The dashboard API requires a new random bearer token each time the server starts. Open the full private terminal link. The browser removes the token from the URL and keeps it in tab session storage. Never share the link, terminal output or browser state. Restart to invalidate all sessions. The static shell and standalone public challenge need no authorization. Anyone with access to this OS account, terminal or browser may still obtain access.
 
 Only use decoys in environments you own or are authorized to test. No production credentials, real access grants, attribution or automated retaliation. Sensors record a link ID, local name, challenge, action, sequence and time. No request bodies, remote IPs or headers are saved by the sensor. The event budget is 90 accepted events per minute. Test events count toward this budget. Review the dashboard while it is running. Notifications are in-app only. No guarantee of delivery, timing or coverage.
 

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: duckguard
+description: Private DuckGuard HTTP gateway for a dedicated staging namespace
+type: application
+version: 0.3.0
+appVersion: "0.3.0"

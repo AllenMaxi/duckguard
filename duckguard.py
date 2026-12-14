@@ -17,6 +17,7 @@ import time
 
 import lab
 import gate
+import server as control
 
 
 class State:
@@ -65,6 +66,10 @@ class State:
                 if Path(self.data) == Path.home() / ".duckguard"
                 else " --data " + shlex.quote(self.data),
                 guard=gate.snapshot(Path(self.data)),
+                service=control.snapshot(Path(self.data) / "server"),
+                serviceDrill=json.loads(
+                    (lab.HERE / "docs/server-drill.json").read_text()
+                ),
                 drill=json.loads((lab.HERE / "docs/firewall-drill.json").read_text()),
                 gateway=[
                     python,

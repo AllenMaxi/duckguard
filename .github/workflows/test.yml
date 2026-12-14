@@ -10,7 +10,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - run: python -m pip install -r requirements-mcp.txt
+      - run: python -m pip install -r requirements-mcp.txt -r requirements-server.txt
       - run: python -B -m unittest -v
       - run: python -B lab.py --engine demo
       - run: python -B drill.py > "$RUNNER_TEMP/actual.json" && diff -u docs/firewall-drill.json "$RUNNER_TEMP/actual.json"
+      - run: python -B server_lab.py > "$RUNNER_TEMP/server.json" && diff -u docs/server-drill.json "$RUNNER_TEMP/server.json"
+      - run: sh deploy/check-compose.sh

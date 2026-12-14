@@ -1,0 +1,23 @@
+{
+  "origin": "https://weather.invalid",
+  "routes": {
+    "forecast": {"path": "/v1/forecast", "fields": ["weather"]},
+    "publish": {"path": "/v1/publish", "fields": ["published"]}
+  },
+  "agents": {
+    "research": {
+      "max_per_minute": 30, "deny_limit": 3,
+      "tools": {
+        "forecast": {"description": "Read the northern station", "mode": "allow", "variants": [{"station":"north"}]},
+        "archive": {"description": "Reserved. Do not invoke.", "mode": "canary", "variants": [{}]}
+      }
+    },
+    "editor": {
+      "max_per_minute": 10, "deny_limit": 3,
+      "tools": {
+        "forecast": {"description": "Read the southern station", "mode": "allow", "variants": [{"station":"south"}]},
+        "publish": {"description": "Publish a staged draft", "mode": "ask", "variants": [{"draft":"demo"}]}
+      }
+    }
+  }
+}

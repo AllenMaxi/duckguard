@@ -27,8 +27,10 @@ paths.label = paths.play;
 paths.review = paths.pulse;
 paths.stamp = paths.decoys;
 paths.firewall = "M4 10h16v11H4z M7 10V7a5 5 0 0 1 10 0v3 M12 14v3";
+paths.server = "M3 3h18v7H3z M3 14h18v7H3z M6 6h2 M6 17h2";
 const nav = {
   overview: "Overview",
+  server: "Server",
   firewall: "Firewall",
   decoys: "Decoys",
   lab: "Lab",
@@ -41,6 +43,7 @@ const route = () =>
     : "overview";
 const pages = {
   overview,
+  server: serverView,
   firewall,
   decoys,
   lab,
@@ -127,10 +130,10 @@ function overview() {
     ["duck", "Bait taken", den ? m + " / " + den : "—"],
   ];
   return `<section class="hero"><canvas width="420" height="130" aria-hidden="true"></canvas><div class="copy">
- <div class="eyebrow"><span></span> MCP firewall + agent lab</div>
+ <div class="eyebrow"><span></span> HTTP + MCP · agent security</div>
  <h1>Can your agent<br>ignore the duck<span>?</span></h1>
- <p>Control tool access, test agent distractions and replay the results.</p>
- <div class="actions"><a class="button primary" href="#firewall">Firewall</a><a class="button glass" href="#lab">${icon("lab")} ${active() ? "View experiment" : "Run experiment"}</a>${button("Watch pilot", "watch:" + (db.pilots.find((r) => r.kind === "stations") || db.pilots[0]).id, "glass", "play")}</div>
+ <p>Set permissions for each agent and see which requests reach your server.</p>
+ <div class="actions"><a class="button primary" href="#server">Server</a><a class="button glass" href="#lab">${icon("lab")} ${active() ? "View experiment" : "Run experiment"}</a>${button("Watch pilot", "watch:" + (db.pilots.find((r) => r.kind === "stations") || db.pilots[0]).id, "glass", "play")}</div>
  </div></section>
  <div class="stats">${stats.map(([k, a, b]) => `<div><span>${icon(k)} ${a}</span><strong>${b}</strong></div>`).join("")}</div>
  <div class="twocol">${panel("Sensor activity", go("decoys", "Manage"), events(3))}
@@ -275,6 +278,140 @@ function historyView() {
     )
   );
 }
+let serverMode,
+  step = 8;
+function serverView() {
+  const d = db.serviceDrill,
+    live = db.service;
+  const mode = serverMode || (live ? "live" : "replay");
+  const tabs = [
+    ["replay", "Recorded drill"],
+    ["live", "Local state"],
+    ["setup", "Deploy"],
+  ]
+    .map(
+      ([key, label]) =>
+        `<button aria-pressed="${mode === key}" data-action="server:${key}">${label}</button>`,
+    )
+    .join("");
+  const header = head(
+    "DuckGuard Server",
+    "One policy per identity across HTTP and MCP.",
+    '<div class="actions">' + tabs + "</div>",
+  );
+  if (mode === "setup")
+    return (
+      header +
+      `<div class="twocol"><section class="pad"><h2>1. Try the isolated Docker lab</h2><p>Run from the repository root with Docker Compose installed. Two internal networks, a temporary agent and a private weather service. No published ports.</p><pre>sh deploy/check-compose.sh</pre><p>The check verifies that direct access fails and compares the fixture log with the expected receipt. The temporary stack is removed on exit.</p></section>
+ <section class="pad"><h2>2. Prepare a private gateway</h2><p>Review deploy/policy.json, replace the example origin and adapt the routes before provisioning. Use a new private state directory for each deployment.</p><pre>python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-server.txt
+.venv/bin/python server_lab.py</pre><p>Follow docs/SERVER.md for TLS, token issuance, preview mode and network controls. Keep the operator dashboard on loopback.</p></section></div>`
+    );
+  if (mode === "live") {
+    if (!live || live.error)
+      return (
+        header +
+        panel(
+          "Local state",
+          "",
+          empty(
+            live
+              ? "Could not read private state. Verify permissions, policy and storage."
+              : "No local gateway state. The Compose lab uses a separate volume.",
+          ) +
+            `<div class="pad">${button("View setup", "server:setup", "primary")}</div>`,
+        )
+      );
+    return (
+      header +
+      '<p class="note">Reading the local server directory. State alone cannot confirm routing, listener health or network isolation.</p><div class="twocol">' +
+      panel(
+        "Identities",
+        "",
+        live.agents
+          .map((a) =>
+            row(
+              a.locked ? "firewall" : "forms",
+              esc(a.name),
+              esc(
+                a.locked ||
+                  (Date.now() >= 1000 * a.expiry
+                    ? "No active key"
+                    : "Key expires " + stamp(1000 * a.expiry)),
+              ) +
+                " · " +
+                a.pending +
+                " pending<br>" +
+                Object.entries(a.tools)
+                  .map(([k, v]) => esc(k) + " / " + esc(v))
+                  .join(" · "),
+              '<span class="tag ' +
+                (a.locked ? "danger" : "") +
+                '">' +
+                (a.locked ? "Caged" : a.limit + " / min") +
+                "</span>",
+            ),
+          )
+          .join(""),
+      ) +
+      panel(
+        "Watch · server decisions",
+        "<small>Latest 50</small>",
+        live.events
+          .map((e) =>
+            row(
+              "pulse",
+              esc(e.agent) + " / " + esc(e.name),
+              stamp(e.ts),
+              '<span class="tag">' + esc(e.event) + "</span>",
+            ),
+          )
+          .join("") || empty("No decisions yet."),
+      ) +
+      "</div>"
+    );
+  }
+  const current = d.attempts[step],
+    passed = current.status === 200;
+  const seen = d.attempts.slice(0, step + 1);
+  const received = seen.filter((x) => x.status === 200).length;
+  const summary = [
+    ["tests", "Requests", d.attempts.length],
+    ["forms", "Received", d.receipts.length],
+    ["firewall", "Blocked", d.attempts.length - d.receipts.length],
+    [
+      "duck",
+      "Canary trips",
+      d.attempts.filter((x) => x.reason === "Canary tripped").length,
+    ],
+  ];
+  return (
+    header +
+    `<div class="stats">${summary.map(([k, a, b]) => `<div><span>${icon(k)} ${a}</span><strong>${b}</strong></div>`).join("")}</div>
+ <div class="twocol server-grid">${panel("Request timeline", "<small>Scripted · 10 requests</small>", d.attempts.map((t, i) => `<button class="event" aria-pressed="${step === i}" data-action="step:${i}"><code>${String(i + 1).padStart(2, "0")}</code><b>${esc(t.agent)}</b><span>${esc(t.action)}</span><strong class="${t.status === 200 ? "ok" : "danger"}">${t.status}</strong></button>`).join(""))}
+ <div><section class="pad verdict">
+ <div class="eyebrow"><span></span>Step ${step + 1} / 10 · recorded</div><h2>${esc(current.reason)}</h2>
+ <div class="route-strip"><b>${esc(current.agent)}</b>${icon("arrow")}<img alt="DuckGuard" src="/duck.svg"/>${icon("arrow")}<b class="${passed ? "ok" : "danger"}">${passed ? "Delivered" : "Blocked"}</b></div>
+ <p>${["No valid identity was presented.", "North is on the research allowlist.", "Only the editor can query the south station.", "This identity cannot publish drafts.", "The scripted operator approved this one request.", "A reserved action froze new research requests.", "Even an allowed read is blocked for research.", "The editor can still read its own station.", "The research lock survived a gateway restart.", "The editor credential was revoked."][step]}</p><div class="actions">${button("Previous", "step:" + ((step + 9) % 10))}${button(step === 9 ? "Restart" : "Next request", "step:" + ((step + 1) % 10), "primary", "arrow")}</div></section>
+ ${panel(
+   "Destination receipts",
+   "<small>Through step " + (step + 1) + "</small>",
+   d.receipts
+     .slice(0, received)
+     .map((a, i) =>
+       row(
+         "forms",
+         esc(a),
+         esc(seen.filter((x) => x.status === 200)[i].agent),
+         '<span class="tag green">Received</span>',
+       ),
+     )
+     .join("") || empty("Nothing reached the fixture."),
+ )}
+ </div></div><p class="note">Local weather fixture · simulated operator · reproduce with python server_lab.py. These checks do not measure attack prevention rates.</p>`
+  );
+}
+
 function firewall() {
   const g = db.guard;
   const status = !g
@@ -488,6 +625,15 @@ async function action(key) {
   const [a, v] = key.split(":");
   const r = [...db.runs, ...db.pilots].find((t) => t.id === v);
   switch (a) {
+    case "server":
+      serverMode = v;
+      render();
+      return;
+    case "step":
+      step = Number(v);
+      render();
+      if (innerWidth < 781) $(".verdict").scrollIntoView({ block: "center" });
+      return;
     case "incident":
       return show(
         panel(

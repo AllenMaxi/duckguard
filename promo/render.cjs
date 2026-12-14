@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   { once } = require("node:events");
 const { chromium } = require("playwright");
 const fps = 24,
-  seconds = 25,
+  seconds = 33,
   rate = 44100;
 // Original eight-bit score, four bars per section.
 function music() {
@@ -55,11 +55,27 @@ async function render() {
       .replace("export function", "function")
       .replace("/duck.svg", svg);
     await page.addScriptTag({ content: js + ";window.mascot=duck;" });
-    const drill = JSON.parse(
-      fs.readFileSync("docs/firewall-drill.json", "utf8"),
-    );
+    const drill = JSON.parse(fs.readFileSync("docs/server-drill.json", "utf8"));
     await page.evaluate(
-      async ({ drill, narrated }) => {
+      async ({ drill, narrated, screens }) => {
+        const shots = await Promise.all(
+          screens.map(async (src) => {
+            const img = new Image();
+            img.src = src;
+            await img.decode();
+            return img;
+          }),
+        );
+        function shot(i, x, y, width, height, sx, sy, sw, sh) {
+          c.save();
+          c.imageSmoothingEnabled = true;
+          c.imageSmoothingQuality = "high";
+          c.beginPath();
+          c.roundRect(x, y, width, height, 17);
+          c.clip();
+          c.drawImage(shots[i], sx, sy, sw, sh, x, y, width, height);
+          c.restore();
+        }
         await mascot.decode();
         const scene = document.createElement("canvas"),
           out = document.createElement("canvas");
@@ -126,28 +142,28 @@ async function render() {
         }
         const subtitles = [
           [0, "We tried distracting an AI agent", "in capture the flag."],
-          [3.43, "It ignored the bait."],
-          [4.96, "So we built a firewall."],
-          [7.2, "Meet DuckGuard."],
-          [8.7, "In our local test,", "eight MCP tool calls went in."],
-          [12.13, "Only two reached the server."],
-          [14.2, "One matched the rules."],
-          [15.47, "One needed approval."],
-          [17.02, "When the canary tripped,", "DuckGuard locked the gate."],
-          [20.02, "Even after a restart."],
-          [21.72, "Try the open source demo on GitHub."],
+          [3.52, "It ignored the bait."],
+          [5.09, "So we built a firewall."],
+          [7.28, "Meet DuckGuard Server."],
+          [9.08, "One policy per agent,", "across HTTP and MCP."],
+          [13.32, "In a local drill, ten scripted", "requests went in."],
+          [16.4, "Only three reached the service."],
+          [18.4, "One needed approval."],
+          [19.9, "A canary locked out", "the research agent,"],
+          [22.03, "even after a restart."],
+          [23.68, "The editor kept working."],
+          [25.47, "In Docker, direct access", "was blocked."],
+          [28.2, "Replay the tests yourself.", "Open source, on GitHub."],
         ];
-        const cues = [
-          0, 3.43, 4.96, 7.2, 8.7, 12.13, 14.2, 15.47, 17.02, 20.02, 21.72,
-        ];
+        const cues = subtitles.map((line) => line[0]);
         window.frame = (t) => {
           const i = cues.findLastIndex((time) => time <= t),
             u = t - cues[i];
           const moving = ease(u * 3.4),
             accent =
-              i === 1 || i === 8 || i === 9
+              i === 1 || i === 8 || i === 9 || i === 11
                 ? r
-                : i === 5 || i === 6 || i === 7
+                : i === 5 || i === 6 || i === 7 || i === 10
                   ? g
                   : y;
           rect(0, 0, 1080, 1350, ink);
@@ -160,7 +176,7 @@ async function render() {
           c.drawImage(mascot, 62, 47, 83, 71);
           text("DuckGuard", 159, 101, 46);
           mono(
-            narrated ? "VOICE  /  elevenlabs.io" : "MCP FIREWALL   /   v0.2",
+            narrated ? "VOICE  /  elevenlabs.io" : "HTTP + MCP    /    v0.3",
             635,
             95,
             s,
@@ -168,7 +184,7 @@ async function render() {
             388,
           );
           rect(64, 148, 952, 2, edge);
-          const intro = i < 4 || i === 10;
+          const intro = i < 4 || i === 12;
           const title = (a, b) => {
             c.save();
             c.translate(0, Math.round((1 - moving) * 34));
@@ -212,22 +228,27 @@ async function render() {
               center("GEMMA 4     /     0 OF 10 TOOK THE BAIT", 1110, 32, s);
             } else if (i === 2 || i === 3) {
               title(
-                i === 2 ? "A firewall for" : "Meet",
-                i === 2 ? "MCP tools." : "DuckGuard.",
+                i === 2 ? "A firewall for" : "DuckGuard",
+                i === 2 ? "agent calls." : "Server.",
               );
-              for (let j = 0; j < 6; j++) {
-                const top =
-                  982 -
-                  j * 62 +
-                  Math.round(600 * (1 - ease((t - 4.96 - j * 0.11) * 2)));
-                if (top > 1000) continue;
-                for (let k = 0; k < 8; k++) {
-                  const x = 35 + k * 137 - (j % 2) * 68;
-                  if (j > 1 && x > 226 && x < 770) continue;
-                  rect(x, top, 129, 54, "#27254c", 5);
-                  rect(x, top, 129, 7, "#7771c2");
-                }
+              if (i === 3) {
+                rect(0, 445, 1080, 655, ink);
+                shot(0, 34, 467, 1012, 586, 0, 0, 1160, 672);
               }
+              if (i === 2)
+                for (let j = 0; j < 6; j++) {
+                  const top =
+                    982 -
+                    j * 62 +
+                    Math.round(600 * (1 - ease((t - 4.96 - j * 0.11) * 2)));
+                  if (top > 1000) continue;
+                  for (let k = 0; k < 8; k++) {
+                    const x = 35 + k * 137 - (j % 2) * 68;
+                    if (j > 1 && x > 226 && x < 770) continue;
+                    rect(x, top, 129, 54, "#27254c", 5);
+                    rect(x, top, 129, 7, "#7771c2");
+                  }
+                }
               center("CLIENT    →    DUCKGUARD    →    SERVER", 1110, 31, s);
             } else {
               title("Try it.", "Check the logs.");
@@ -235,108 +256,127 @@ async function render() {
               center("github.com/AllenMaxi/duckguard", 991, 52, y);
               center("OPEN SOURCE      /      APACHE 2.0", 1088, 32, s);
             }
-          } else if (i === 4 || i === 5) {
+          } else if (i === 4) {
+            title("One policy", "per agent.");
+            panel(65, 475, 950, 565);
+            shot(2, 79, 488, 922, 535, 38, 220, 543, 315);
+            center("HTTP     +     MCP    /    SHARED IDENTITY", 1100, 30, s);
+          } else if (i === 5 || i === 6) {
+            mono("02    /    SCRIPTED HTTP DRILL", 64, 213, l, 26);
             center(
-              i === 4 ? "8 tool calls." : "2 reached the server.",
-              305,
-              89,
-              accent,
+              i === 5 ? "10 requests." : "3 reached the service.",
+              310,
+              85,
+              i === 5 ? w : g,
             );
-            mono("02   /   SCRIPTED LOCAL TEST", 64, 216, l, 25);
-            const tools = [
-              "forecast",
-              "forecast",
-              "private_notes",
-              "publish_draft",
-              "publish_draft",
-              "emergency_archive",
-              "forecast",
-              "forecast",
-            ];
-            for (let j = 0; j < 8; j++) {
-              let h = 359 + j * 92;
-              const pass = drill.attempts[j].result === "passed",
+            let count = 0;
+            drill.attempts.forEach((v, j) => {
+              let a = ease((t - 13.53 - j * 0.24) * 5),
+                h = 361 + j * 68,
+                pass = v.status === 200,
                 col = pass ? g : r;
-              let a = ease((t - 8.8 - j * 0.365) * 4);
+              if (pass && a === 1) count++;
               c.save();
-              c.globalAlpha = 0.23 + 0.77 * a;
-              rect(65, h, 950, 78, i === 5 && pass ? "#153936" : "#202137", 14);
-              mono("0" + (j + 1), 93, h + 50, s, 26);
-              mono(tools[j], 170, h + 51, w, 32, 418);
-              const travel = ease((t - 8.95 - j * 0.365) * 3.1);
-              if (travel < 1) {
-                rect(624, h + 37, 270 * travel, 6, l);
-              } else {
-                tick(925, h + 38, col, pass);
-                mono(pass ? "PASSED" : "BLOCKED", 712, h + 49, col, 27);
+              c.globalAlpha = 0.22 + 0.78 * a;
+              rect(65, h, 950, 59, i === 6 && pass ? "#153936" : "#202137", 11);
+              mono(String(j + 1).padStart(2, "0"), 95, h + 40, s, 25);
+              mono(v.agent, 170, h + 40, w, 30);
+              mono(v.action, 438, h + 40, s, 28);
+              if (a < 1) rect(699, h + 27, 234 * a, 6, l);
+              else {
+                mono(String(v.status), 800, h + 40, col, 28);
+                tick(949, h + 29, col, pass);
               }
               c.restore();
-            }
+            });
             center(
-              "DESTINATION RECEIPTS    /    " + drill.receipts.length + " OF 8",
-              1120,
-              31,
+              "DESTINATION RECEIPTS     /     " + count + " OF 10",
+              1105,
+              33,
               s,
             );
-          } else if (i === 6 || i === 7) {
-            title("Two ways in.", "Both verified.");
+          } else if (i === 7) {
+            title("One approval.", "One draft.");
+            panel(65, 482, 950, 536);
+            mono("EDITOR     /     POST", 118, 573, l, 32);
+            text("publish", 118, 690, 82, w);
+            mono('{ "draft": "demo" }', 118, 785, s, 51);
+            if (u > 0.3) {
+              rect(116, 853, 844 * ease((u - 0.3) * 4), 96, "#184038", 17);
+              center("APPROVED ONCE", 917, 48, g);
+            }
+            center("SCRIPTED OPERATOR    /    LOCAL FIXTURE", 1090, 30, s);
+          } else if (i === 8 || i === 9 || i === 10) {
+            title(
+              i === 8
+                ? "Canary tripped."
+                : i === 9
+                  ? "After restart."
+                  : "Other agent.",
+              "" + (i === 10 ? "Still working." : "Research locked."),
+            );
+            panel(65, 483, 950, 512);
+            [
+              ["research", "403  BLOCKED", r],
+              ["editor", "200  ALLOWED", g],
+            ].forEach(([name, verdict, col], j) => {
+              let h = 532 + j * 227;
+              rect(105, h, 868, 182, j ? "#102b2b" : "#321e30", 17);
+              mono(name, 146, h + 69, w, 42);
+              mono(j ? "forecast" : "archive → forecast", 146, h + 127, s, 27);
+              let progress = ease((t - (j ? 23.6 : 20.1)) * 2.8);
+              rect(571, h + 84, 322, 9, edge, 4);
+              rect(571, h + 84, 322 * progress, 9, col, 4);
+              if (progress === 1) {
+                mono(verdict, 590, h + 64, col, 34);
+                tick(906, h + 88, col, j === 1);
+              }
+            });
+            center("IDENTITY LOCK    /    PERSISTENT STATE", 1091, 30, s);
+          } else if (i === 11) {
+            title("Direct access?", "Blocked.");
+            panel(65, 485, 950, 526);
+            mono("03    /    DOCKER NETWORK TEST", 115, 560, l, 31);
             for (let j = 0; j < 2; j++) {
-              let h = 510 + j * 253,
-                active = i === j + 6;
-              panel(66, h, 948, 220);
-              rect(66, h + 24, 8, 172, active ? g : edge, 4);
-              mono(
-                j ? "02    APPROVED ONCE" : "01    MATCHED POLICY",
-                115,
-                h + 70,
-                active ? g : s,
-                29,
+              let h = 690 + j * 182;
+              mono("Agent", 120, h, w, 37);
+              mono("Service", 794, h, w, 37);
+              rect(265, h - 15, 488, 6, edge);
+              rect(
+                265,
+                h - 15,
+                (j ? 488 : 238) * ease((u - j * 0.54) * 1.45),
+                6,
+                j ? g : r,
               );
-              text(drill.receipts[j], 115, h + 157, 65, w, 695);
-              if (i >= j + 6) tick(933, h + 112, g, true);
+              if (!j) {
+                rect(486, h - 68, 86, 109, "#432639", 14);
+                tick(529, h - 13, r, false);
+              } else c.drawImage(mascot, 472, h - 57, 112, 96);
             }
-            center("SIMULATED OPERATOR    /    LOCAL FIXTURE", 1100, 30, s);
-          } else {
-            title(i === 8 ? "Canary tripped." : "Restarted.", "Cage locked.");
-            panel(65, 480, 950, 558);
-            mono(
-              "03    /    " + (i === 8 ? "EMERGENCY_ARCHIVE" : "FORECAST"),
-              112,
-              551,
-              l,
-              30,
-            );
-            c.drawImage(
-              mascot,
-              400,
-              630 + Math.round(Math.sin(t * 4) * 6),
-              280,
-              240,
-            );
-            const lock = ease((t - 17.35) * 1.6);
-            c.save();
-            c.beginPath();
-            c.rect(115, 588, 850, 334);
-            c.clip();
-            for (let j = 0; j < 10; j++) {
-              const x = 122 + j * 91;
-              rect(x, 590, 11, 330 * lock, "#d7788f");
-            }
-            rect(115, 585, 850, 12, r);
-            rect(115, 585 + 326 * lock, 850, 12, r);
-            c.restore();
-            center(i === 8 ? "NEW CALLS BLOCKED" : "STILL BLOCKED", 990, 38, r);
-            center("SCOPE   /   ROUTED TOOLS ONLY", 1100, 31, s);
+            center("TWO INTERNAL NETWORKS    /    LOCAL DEMO", 1090, 30, s);
           }
           rect(0, 1148, 1080, 202, "#090a12");
           const [, a, b] = subtitles[i];
           center(a, b ? 1224 : 1250, 49, w, 974);
           if (b) center(b, 1283, 49, w);
-          rect(0, 1340, (1080 * t) / 25, 10, accent);
+          rect(0, 1340, (1080 * t) / 33, 10, accent);
           return out.toDataURL("image/jpeg", 0.96).split(",")[1];
         };
       },
-      { drill, narrated: !!process.argv[3] },
+      {
+        drill,
+        narrated: !!process.argv[3],
+        screens: ["01-Overview", "02-Server", "03-Identities"].map(
+          (x) =>
+            "data:image/png;base64," +
+            fs
+              .readFileSync(
+                (process.env.SCREENS || "launch/Screens") + "/" + x + ".png",
+              )
+              .toString("base64"),
+        ),
+      },
     );
     const ff = spawn(
       "ffmpeg",
@@ -365,13 +405,13 @@ async function render() {
               "-i",
               process.argv[3],
               "-filter_complex",
-              "[1:a]volume=0.18[bg];[2:a]adelay=70:all=1,volume=1.1[vo];[bg][vo]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[sound]",
+              "[1:a]volume=0.16[bg];[2:a]adelay=70:all=1,volume=1.1[vo];[bg][vo]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:level=0[sound]",
               "-map",
               "0:v",
               "-map",
               "[sound]",
               "-metadata",
-              "title=DuckGuard MCP Firewall | elevenlabs.io",
+              "title=DuckGuard Server | elevenlabs.io",
             ]
           : []),
         "-c:v",

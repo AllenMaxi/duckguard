@@ -1,0 +1,101 @@
+{{- $image := required "Supply image with @sha256 digest" .Values.image -}}
+{{- if not (regexMatch "^[-.a-zA-Z0-9/:_]+@sha256:[a-f0-9]{64}$" $image) -}}
+{{- fail "Pin a registry image by digest" -}}
+{{- end -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  type: ClusterIP
+  selector: {duckguard.io/gateway: {{ .Release.Name | quote }}}
+  ports:
+    - {name: https, port: 8844, targetPort: 8844}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {duckguard.io/gateway: {{ .Release.Name | quote }}}
+  template:
+    metadata:
+      labels: {duckguard.io/gateway: {{ .Release.Name | quote }}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: stage-secrets
+          image: {{ $image | quote }}
+          securityContext: &safe
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources: &limits
+            requests: {memory: 64Mi, cpu: 50m}
+            limits: {memory: 256Mi, cpu: 500m}
+          command: ["python", "-c"]
+          args:
+            - |
+              from pathlib import Path
+              import os
+              os.umask(0o077)
+              target = Path("/run/dg/private")
+              target.mkdir(exist_ok=True)
+              for item in ("backend", "tls.key", "tls.crt"):
+                  (target / item).write_bytes((Path("/source") / item).read_bytes())
+          volumeMounts:
+            - {name: source, mountPath: /source, readOnly: true}
+            - {name: keys, mountPath: /run/dg}
+      containers:
+        - name: gateway
+          image: {{ $image | quote }}
+          securityContext: *safe
+          resources: *limits
+          command: ["python", "server.py", "serve"]
+          args:
+            - --root
+            - /state/server
+            - --listen
+            - "0.0.0.0"
+            - --origin
+            - {{ .Values.origin | quote }}
+            - --key-file
+            - /run/dg/private/backend
+            - --cert
+            - /run/dg/private/tls.crt
+            - --cert-key
+            - /run/dg/private/tls.key
+            {{- if .Values.preview }}
+            - --preview
+            {{- end }}
+          ports:
+            - {name: https, containerPort: 8844}
+          readinessProbe:
+            httpGet: {scheme: HTTPS, path: /healthz, port: https}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          volumeMounts:
+            - {name: state, mountPath: /state}
+            - {name: keys, mountPath: /run/dg, readOnly: true}
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: {{ required "Supply stateClaim" .Values.stateClaim | quote }}
+        - name: source
+          secret:
+            secretName: {{ required "Supply credentials" .Values.credentials | quote }}
+            items:
+              - {key: backend, path: backend}
+              - {key: tls.key, path: tls.key}
+              - {key: tls.crt, path: tls.crt}
+        - name: keys
+          emptyDir: {medium: Memory, sizeLimit: 2Mi}

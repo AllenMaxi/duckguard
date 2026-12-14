@@ -1,0 +1,61 @@
+{{- $id := .Release.Name | quote -}}
+# Each selector is restricted to this namespace. Review other additive policies.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-gateway
+spec:
+  podSelector:
+    matchLabels: {duckguard.io/gateway: {{ $id }}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {duckguard.io/agent: {{ $id }}}
+      ports: [{protocol: TCP, port: 8844}]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {duckguard.io/backend: {{ $id }}}
+      ports: [{protocol: TCP, port: 443}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-agent
+spec:
+  podSelector:
+    matchLabels: {duckguard.io/agent: {{ $id }}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {duckguard.io/gateway: {{ $id }}}
+      ports: [{protocol: TCP, port: 8844}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-backend
+spec:
+  podSelector:
+    matchLabels: {duckguard.io/backend: {{ $id }}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {duckguard.io/gateway: {{ $id }}}
+      ports: [{protocol: TCP, port: 443}]

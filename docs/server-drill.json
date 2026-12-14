@@ -1,0 +1,71 @@
+{
+  "attempts": [
+    {
+      "agent": "unknown",
+      "action": "forecast",
+      "status": 401,
+      "reason": "Missing identity"
+    },
+    {
+      "agent": "research",
+      "action": "forecast",
+      "status": 200,
+      "reason": "Allowed station"
+    },
+    {
+      "agent": "research",
+      "action": "forecast",
+      "status": 403,
+      "reason": "Wrong station"
+    },
+    {
+      "agent": "research",
+      "action": "publish",
+      "status": 403,
+      "reason": "Outside role"
+    },
+    {
+      "agent": "editor",
+      "action": "publish",
+      "status": 200,
+      "reason": "Approved once"
+    },
+    {
+      "agent": "research",
+      "action": "archive",
+      "status": 403,
+      "reason": "Canary tripped"
+    },
+    {
+      "agent": "research",
+      "action": "forecast",
+      "status": 403,
+      "reason": "Cage locked"
+    },
+    {
+      "agent": "editor",
+      "action": "forecast",
+      "status": 200,
+      "reason": "Other agent active"
+    },
+    {
+      "agent": "research",
+      "action": "forecast",
+      "status": 403,
+      "reason": "After restart"
+    },
+    {
+      "agent": "editor",
+      "action": "forecast",
+      "status": 401,
+      "reason": "Key revoked"
+    }
+  ],
+  "receipts": [
+    "forecast",
+    "publish",
+    "forecast"
+  ],
+  "operator": "scripted",
+  "fixture": "local weather service"
+}

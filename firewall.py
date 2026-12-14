@@ -146,7 +146,7 @@ async def serve(data):
                     pass  # stale IDs cannot authorize another request and expire on their own
 
     api = Server(
-        "DuckGuard Firewall", version="0.2.0", on_list_tools=tools, on_call_tool=call
+        "DuckGuard Firewall", version="0.3.0", on_list_tools=tools, on_call_tool=call
     )
 
     async def listen():
