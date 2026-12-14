@@ -9,12 +9,14 @@ from pathlib import Path
 import re
 import secrets
 import signal
+import shlex
 import sys
 import sqlite3
 import threading
 import time
 
 import lab
+import gate
 
 
 class State:
@@ -52,9 +54,27 @@ class State:
 
     def snapshot(self):
         with self.lock:
+            python = str(
+                Path(sys.executable)
+                if sys.prefix != sys.base_prefix
+                else (lab.PYTHON if lab.PYTHON.is_file() else sys.executable)
+            )
             return dict(
+                dataArg=""
+                if Path(self.data) == Path.home() / ".duckguard"
+                else " --data " + shlex.quote(self.data),
+                guard=gate.snapshot(Path(self.data)),
+                drill=json.loads((lab.HERE / "docs/firewall-drill.json").read_text()),
+                gateway=[
+                    python,
+                    "-B",
+                    str(lab.HERE / "firewall.py"),
+                    "serve",
+                    "--data",
+                    self.data,
+                ],
                 bridge=[
-                    str(lab.PYTHON if lab.PYTHON.is_file() else sys.executable),
+                    python,
                     "-B",
                     str(lab.HERE / "bridge.py"),
                     "--data",

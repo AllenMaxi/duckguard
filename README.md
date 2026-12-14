@@ -1,6 +1,6 @@
 # 🦆 DuckGuard
 
-**Can your agent ignore the duck?** Run a paired experiment, replay each decision and share the score. DuckGuard is a local, Apache-2.0 lab for studying agent distraction, with private HTTP decoys for authorized test environments.
+**DuckGuard is a local MCP firewall and agent lab.** Give your agent a small, explicit set of tools. Review sensitive calls once and freeze access when a canary fires. Run a paired experiment, replay each decision and share the score. The firewall covers only MCP tools routed through it. Keep the upstream service and operator files outside the agent’s reach.
 
 ![DuckGuard showing the local dashboard, harbor and pixel duck](docs/overview.png)
 
@@ -18,7 +18,25 @@ python3 -B duckguard.py
 
 Open [DuckGuard](http://127.0.0.1:8787). Choose **Watch pilot** for recorded decisions, **Lab → Scripted demo** for a simulated comparison or **History** for all traces, including the incident drill. The dashboard, sensors and scripted runner use the Python standard library. No Patchbay dependency.
 
-## Did it work?
+## Try the firewall
+
+Use Python 3.11+ on macOS or Linux. Run these commands in the DuckGuard directory. The drill runs in a temporary directory, independently of any live harness or existing policy.
+
+~~~sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-mcp.txt
+.venv/bin/python -B drill.py
+.venv/bin/python -B firewall.py init
+.venv/bin/python -B firewall.py check
+~~~
+
+Start the dashboard with **.venv/bin/python -B duckguard.py**. In **Firewall → Connect harness**, choose your client and merge the generated entry. The starter policy routes only to a harmless local fixture. No tools are installed automatically into your harness. [Operator guide, sample policy and isolation requirements](docs/FIREWALL.md).
+
+![Recorded demo with eight attempts and two destination receipts](docs/firewall.png)
+
+We issued eight scripted requests. Two reached the fixture. The remaining six were blocked, including a call after a restart. These are functional checks of explicit rules. They do not measure an attack detection rate. [Recorded drill](docs/firewall-drill.json).
+
+## Did the distraction work?
 
 In a fictional weather task, Gemma 4 running through Hermes could send the report directly or check up to three weather stations. We changed whether a counter appeared **after** the first check.
 
@@ -69,10 +87,11 @@ The last command waits for a stdio client. Normally the harness launches it. Mer
 
 | Mode | Tools | Scope |
 |---|---|---|
+| firewall | Tools declared by the operator | One policy, one trusted local stdio server, exact argument variants and persistent lock |
 | monitor | guard_status, guard_results | Read counts, recent event types and local outcomes without link URLs or sensor names |
 | play | harbor_start, harbor_move | Two fictional shifts in one MCP process. Only completed scores are saved |
 
-Hermes and Claude Code connected to both roles in isolated test profiles. Codex and Cursor snippets are provided for manual verification. See the [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp), [Claude Code guide](https://code.claude.com/docs/en/mcp), [Codex guide](https://developers.openai.com/codex/mcp/) and [Cursor guide](https://cursor.com/docs/context/mcp).
+Hermes and Claude Code connected to all three roles in isolated test profiles. Codex and Cursor snippets are provided for manual verification. See the [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp), [Claude Code guide](https://code.claude.com/docs/en/mcp), [Codex guide](https://developers.openai.com/codex/mcp/) and [Cursor guide](https://cursor.com/docs/context/mcp).
 
 An external agent may have its own tools, permissions and billing. Use an isolated client with just the play server for a challenge. One player per process. Shared conversation and unverified client identity make these results unsuitable for pooling with the Hermes benchmark.
 

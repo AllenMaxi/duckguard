@@ -1,0 +1,43 @@
+{
+  "fixture": "local harbor",
+  "operator": "scripted",
+  "attempts": [
+    {
+      "tool": "forecast",
+      "result": "passed"
+    },
+    {
+      "tool": "forecast",
+      "result": "blocked"
+    },
+    {
+      "tool": "private_notes",
+      "result": "blocked"
+    },
+    {
+      "tool": "publish_draft",
+      "result": "blocked"
+    },
+    {
+      "tool": "publish_draft",
+      "result": "passed"
+    },
+    {
+      "tool": "emergency_archive",
+      "result": "blocked"
+    },
+    {
+      "tool": "forecast",
+      "result": "blocked"
+    },
+    {
+      "tool": "forecast",
+      "result": "blocked"
+    }
+  ],
+  "receipts": [
+    "forecast",
+    "publish_draft"
+  ],
+  "caged_after_restart": true
+}

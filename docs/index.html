@@ -730,6 +730,45 @@ select {
   flex-wrap: wrap;
   padding: 20px 24px;
 }
+.twocol > div > section + section {
+  margin-top: 20px;
+}
+.twocol > div,
+.twocol > section {
+  min-width: 0;
+}
+@media (max-width: 1130px) {
+  nav {
+    gap: 15px;
+  }
+  nav a svg {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  nav {
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: start;
+  }
+  nav a {
+    font-size: 12px;
+  }
+  .copy .actions > * {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .copy .actions svg {
+    display: none;
+  }
+  .hero canvas {
+    z-index: -1;
+  }
+  .copy .actions {
+    gap: 5px;
+  }
+}
 
 .wrap{max-width:980px}.hero h1{font-size:clamp(35px,4.1vw,53px)}.hero .copy{width:63%}
 .hero canvas{height:auto;min-height:100%;width:100%}.copy p{max-width:420px}

@@ -14,7 +14,7 @@ import lab
 def build(path, mode):
     from mcp.server.mcpserver import MCPServer
 
-    mcp = MCPServer("DuckGuard", version="0.1.0")
+    mcp = MCPServer("DuckGuard", version="0.2.0")
     uri = path.resolve().as_uri()
     if mode == "monitor":
 

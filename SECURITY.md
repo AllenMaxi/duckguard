@@ -9,3 +9,9 @@ The local SQLite database retains up to 32 links, the latest 200 sensor events a
 Use trusted Hermes source, model files, Python and llama.cpp binaries. The worker starts with an empty profile, restricted environment, no agent tools and a Python audit hook limiting socket connections to private inference. These are defense-in-depth measures, not an OS sandbox for untrusted code. The optional MCP bridge only exposes the tools of the selected role. It does not constrain other client capabilities.
 
 Please report vulnerabilities privately to the maintainer using GitHub private vulnerability reporting if enabled. Keep credentials and reproduction details out of public issues.
+
+## MCP firewall
+
+Read the [operator guide](docs/FIREWALL.md) before deployment. The MCP client may submit untrusted choices. The host, SDK, policy, environment, interpreter, upstream server and human operator must be trusted. The firewall is a tool authorization boundary, not a process or network sandbox. A model with unrestricted shell, direct service access, local browser control or access to the operator account can bypass it. Keep other routes disabled. Do not mount credentials or writable policy files into the agent sandbox.
+
+Authorization is evaluated at admission. Already admitted or in-flight work may finish. There is no rollback or guarantee of exactly-once execution. Never retry a timed-out write blindly. The gateway is unsuitable for untrusted servers, multi-tenant service, hostile OS users, denial of service protection, or tools accepting arbitrary programs. Model-visible text can still contain malicious instructions or sensitive data. Limit tool capabilities and use a least-privilege upstream account.
