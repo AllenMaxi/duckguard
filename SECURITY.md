@@ -1,6 +1,6 @@
 # Security boundary
 
-This is a research prototype for a trusted, single-user workstation. Keep both ports on loopback. Do not tunnel, reverse-proxy, forward or expose the dashboard, sensor service or inference server. Local processes can read the dashboard and initiate work. Browser origin checks are not user authentication.
+This is a research prototype for a trusted, single-user workstation. Keep both ports on loopback. Do not tunnel, reverse-proxy, forward or expose the dashboard, sensor service or inference server. The dashboard API requires a new random bearer token each time the server starts. Open the full private terminal link. The browser removes the token from the URL and keeps it in tab session storage. Never share the link, terminal output or browser state. Restart to invalidate all sessions. The static shell and standalone public challenge need no authorization. Anyone with access to this OS account, terminal or browser may still obtain access.
 
 Only use decoys in environments you own or are authorized to test. No production credentials, real access grants, attribution or automated retaliation. Sensors record a link ID, local name, challenge, action, sequence and time. No request bodies, remote IPs or headers are saved by the sensor. The event budget is 90 accepted events per minute. Test events count toward this budget. Review the dashboard while it is running. Notifications are in-app only. No guarantee of delivery, timing or coverage.
 

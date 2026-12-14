@@ -446,16 +446,24 @@ async function copy(s) {
 }
 async function refresh(path = "state", body) {
   const key = ++request;
-  const res = await fetch(
-    "/api/" + path,
-    body
-      ? {
-          method: "POST",
-          headers: { "X-DuckGuard": "1", "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {},
-  );
+  const token = sessionStorage.getItem("duckguard-session");
+  const res = await fetch("/api/" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + (token || ""),
+      ...(body
+        ? { "X-DuckGuard": "1", "Content-Type": "application/json" }
+        : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (res.status === 401) {
+    sessionStorage.removeItem("duckguard-session");
+    lockDashboard();
+    throw Error("Session expired.");
+  }
   const next = await res.json();
   if (!res.ok) throw Error(next.error || "Could not update DuckGuard.");
   if (key !== request) return;
@@ -594,21 +602,52 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   action(b.dataset.action).catch(failed);
 });
+function readSession() {
+  const m = location.hash.match(/^#session=([A-Za-z0-9_-]{43})$/);
+  if (m) {
+    history.replaceState(null, "", location.pathname);
+    sessionStorage.setItem("duckguard-session", m[1]);
+    return true;
+  }
+  return false;
+}
+function lockDashboard() {
+  dialog.close();
+  db = null;
+  $("nav").replaceChildren();
+  $("#status").textContent = "Locked";
+  $("#status").className = "tag";
+  root.innerHTML = panel(
+    "Private dashboard",
+    "",
+    empty(
+      "Open the full DuckGuard link printed by your running terminal. Each start creates a new session.",
+    ),
+  );
+}
 window.onhashchange = () => {
+  if (readSession()) {
+    location.reload();
+    return;
+  }
+
   dialog.close();
   if (db) render();
   scrollTo(0, 0);
 };
 async function poll() {
+  if (!sessionStorage.getItem("duckguard-session")) return lockDashboard();
   try {
     await refresh();
   } catch {
+    if (!sessionStorage.getItem("duckguard-session")) return lockDashboard();
     $("#status").textContent = "Offline";
     $("#status").className = "tag danger";
     if (!db) root.textContent = "Cannot reach the local service. Retrying…";
   }
   setTimeout(poll, db && active() ? 490 : 2500);
 }
+readSession();
 poll();
 setInterval(() => {
   if (!document.hidden) {

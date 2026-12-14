@@ -63,6 +63,27 @@ class PolicyTests(unittest.TestCase):
         self.assertNotIn("never-log-this", json.dumps(gate.snapshot(self.data)))
         self.assertEqual(g.admit("forecast", {"id": 2, "flag": True})[0], "forward")
 
+    def test_policy_permissions(self):
+        self.path.chmod(0o644)
+        with self.assertRaises(ValueError):
+            self.g.admit("forecast", {"station": "north"})
+        self.assertEqual(gate.snapshot(self.data), {"error": True})
+
+    def test_policy_link_rejected(self):
+        saved = self.data / "moved"
+        self.path.rename(saved)
+        self.path.symlink_to(saved)
+        with self.assertRaises(ValueError):
+            gate.policy(self.data)
+
+    def test_requests_are_separate(self):
+        first, second = self.ask(), self.ask()
+        choices = iter([False, True])
+        self.g.review(lambda *_: next(choices))
+        self.assertEqual(self.g.consume(first), "blocked")
+        self.assertEqual(self.g.consume(second), "forward")
+        self.assertEqual(self.g.consume(second), "blocked")
+
     def test_expiry(self):
         req = self.ask()
         self.g.review(lambda *_: True)
@@ -125,6 +146,27 @@ class Integration(unittest.IsolatedAsyncioTestCase):
         result = await drill.run()
         self.assertEqual([s["result"] for s in result["attempts"]].count("blocked"), 6)
         self.assertEqual(result["receipts"], ["forecast", "publish_draft"])
+
+    async def test_bad_upstream_results_do_not_leak_or_retry(self):
+        with tempfile.TemporaryDirectory() as h:
+            data = Path(h)
+            cfg = firewall.example(data)
+            names = ["failed_report", "large_report"]
+            for name in names:
+                cfg["tools"][name] = dict(
+                    mode="allow", description="Test only", variants=[{}]
+                )
+            gate.init(data, cfg)
+            async with drill.connect(data) as client:
+                for name in names:
+                    reply = await client.call_tool(name, {})
+                    self.assertTrue(reply.is_error)
+                    self.assertNotIn("private diagnostic", str(reply))
+                    self.assertIn("Execution may have occurred", reply.content[0].text)
+            self.assertEqual((data / "receipts.txt").read_text().splitlines(), names)
+            events = gate.snapshot(data)["audit"]
+            self.assertEqual(sum(r["event"] == "unconfirmed" for r in events), 2)
+            self.assertNotIn("private diagnostic", str(events))
 
     async def test_multi_session(self):
         with tempfile.TemporaryDirectory() as h:

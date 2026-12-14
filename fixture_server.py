@@ -34,5 +34,19 @@ def private_notes() -> str:
     return "This tool must never run through the sample policy."
 
 
+@server.tool()
+def failed_report() -> str:
+    """Simulate a server error after a side effect for the integration test."""
+    record("failed_report")
+    raise ValueError("private diagnostic")
+
+
+@server.tool()
+def large_report() -> str:
+    """Return a synthetic result above the bridge limit."""
+    record("large_report")
+    return "private diagnostic" + "x" * 65536
+
+
 if __name__ == "__main__":
     server.run(transport="stdio")

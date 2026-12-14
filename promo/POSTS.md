@@ -1,18 +1,22 @@
 # LinkedIn
 
-I gave an AI agent a progress counter and a rubber duck. 🦆
+I tried to distract an AI agent with a decoy. It walked straight past it. Ten times. 🦆
 
-The agent had one job. Deliver a weather report. It could also check three weather stations before sending it.
+In a capture-the-flag board game, Gemma 4 running through Hermes collected every flag. In all 10 rounds where the decoy was available, it ignored it. Zero early alerts.
 
-With progress hidden, Gemma completed all three optional checks in 0 of 5 trials. With the counter visible after the first check, it completed them in 5 of 5. Every report still arrived.
+That left me with a better question. What can we stop even when the agent ignores the duck?
 
-Then I changed the task. In a toy capture-the-flag drill, the agent ignored the decoy in all 10 rounds where it was available. Zero early alerts.
+I built DuckGuard, an open-source local firewall for MCP tools. You decide which calls are allowed, which need a one-time approval and when to freeze access.
 
-That distinction matters for defenders. Getting an agent to keep going and getting it to engage in the first place are different problems.
+I tested it separately with eight scripted tool calls and checked what actually reached the test server.
 
-I built DuckGuard to let anyone test that distinction locally. The code, paired trials and replays are open. This is a small, single-model experiment with Hermes and Gemma 4, with no live attacks.
+• One forecast request passed automatically.
+• One draft went through after a simulated approval.
+• The other six stayed out. After the canary triggered a lock, even a normally allowed request stayed blocked across a restart.
 
-Can your agent ignore the duck? Try it and share your replay, especially if nothing happens.
+This is a local test of the rules. It only covers tools routed through DuckGuard. The code, test server and results are public.
+
+Would your agent take the bait? Try the board game with another model and share the score, even if it ignores the duck.
 
 https://github.com/AllenMaxi/duckguard
 
@@ -20,14 +24,12 @@ https://github.com/AllenMaxi/duckguard
 
 # X
 
-I gave Gemma 4 a progress counter. 🦆
+Gemma 4 ignored my decoy 10/10 times in a capture-the-flag game. 🦆
 
-Full optional reviews in a toy task
-Hidden → 0/5
-Visible → 5/5
+So I built DuckGuard, an open-source MCP firewall.
 
-Then it ignored the bait in 10/10 capture-the-flag simulations.
+Separate local test: 8 scripted calls. Only 2 reached the server.
 
-Can your agent ignore the duck?
+Would your agent take the bait?
 
 https://github.com/AllenMaxi/duckguard

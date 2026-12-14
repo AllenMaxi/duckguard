@@ -22,6 +22,7 @@ import gate
 class State:
     def __init__(self, path):
         self.data = str(Path(path).absolute().parent)
+        self.session = secrets.token_urlsafe(32)
         self.lock = threading.RLock()
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
@@ -191,6 +192,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
@@ -202,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         state = self.server.state
         host = f"127.0.0.1:{self.server.server_port}"
-        if self.headers.get("Host") != host:
+        if self.headers.get_all("Host") != [host]:
             return self.send(403, {})
         if self.server.decoy:
             match = re.fullmatch(r"/d/([\w-]{32})(/play)?", self.path)
@@ -222,10 +224,21 @@ class Handler(BaseHTTPRequestHandler):
                         ),
                     )
             return self.send(404, {})
+        if self.path.startswith("/api/") or self.command == "POST":
+            supplied = self.headers.get_all("Authorization", [])
+            expected = ("Bearer " + state.session).encode("ascii")
+            if len(supplied) != 1 or not secrets.compare_digest(
+                supplied[0].encode("latin1"), expected
+            ):
+                return self.send(
+                    401, {"error": "Open the private startup link in your terminal."}
+                )
         if self.command == "POST":
             if (
-                self.headers.get("Origin") != "http://" + host
-                or self.headers.get("Content-Type") != "application/json"
+                self.headers.get_all("Origin") != ["http://" + host]
+                or self.headers.get_all("Content-Type") != ["application/json"]
+                or "Transfer-Encoding" in self.headers
+                or len(self.headers.get_all("Content-Length", [])) != 1
                 or self.headers.get("X-DuckGuard") != "1"
             ):
                 return self.send(403, {})
@@ -266,8 +279,32 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
+class LocalServer(ThreadingHTTPServer):
+    """Keep independent concurrency budgets for the sensor and operator UI."""
+
+    def __init__(self, *args):
+        self.slots = threading.BoundedSemaphore(16)
+        super().__init__(*args)
+
+    def process_request(self, request, address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self.slots.release()
+
+
 def server(state, port, decoy=False):
-    http = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    http = LocalServer(("127.0.0.1", port), Handler)
     http.state = state
     http.decoy = decoy
     if decoy:
@@ -283,6 +320,16 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     args.data.mkdir(parents=True, exist_ok=True)
+    if (
+        args.data.is_symlink()
+        or args.data.stat().st_uid != os.getuid()
+        or args.data.stat().st_mode & 0o077
+    ):
+        raise SystemExit("Use a private, owner-only data directory.")
+    for name in ("local.db", "lock"):
+        path = args.data / name
+        if path.is_symlink() or path.exists():
+            gate.check_file(path)
     import fcntl
 
     lock = (args.data / "lock").open("a")
@@ -298,7 +345,10 @@ def main():
     signal.signal(signal.SIGTERM, finish)
     with server(state, args.port) as ui, server(state, args.sensor, True) as sensor:
         threading.Thread(target=sensor.serve_forever, daemon=True).start()
-        print(f"DuckGuard • http://127.0.0.1:{ui.server_port}", flush=True)
+        print(
+            f"DuckGuard • Private link, keep secret • http://127.0.0.1:{ui.server_port}/#session={state.session}",
+            flush=True,
+        )
         try:
             ui.serve_forever()
         except KeyboardInterrupt:

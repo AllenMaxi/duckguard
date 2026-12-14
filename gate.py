@@ -285,7 +285,7 @@ class Gate:
     def review(self, confirm):
         with tx(self.data, False) as db:
             rows = db.execute(
-                "SELECT * FROM requests WHERE decision='pending' AND expires>? AND policy=? ORDER BY expires",
+                "SELECT * FROM requests WHERE decision='pending' AND expires>? AND policy=? ORDER BY expires, rowid",
                 (time.time(), self.digest),
             ).fetchall()
         for row in rows:

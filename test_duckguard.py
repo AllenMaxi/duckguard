@@ -85,6 +85,11 @@ class Local(unittest.TestCase):
             "Origin": f"http://127.0.0.1:{port}",
             "Content-Type": "application/json",
             "X-DuckGuard": "1",
+            **(
+                {"Authorization": "Bearer " + self.state.session}
+                if port == self.ui
+                else {}
+            ),
             **extra,
         }
         client.request(
@@ -98,6 +103,21 @@ class Local(unittest.TestCase):
         value = json.loads(response.read())
         client.close()
         return value
+
+    def test_operator_session(self):
+        for token in ("", "Bearer invalid", "Bearer " + self.state.session + "a"):
+            self.request(self.ui, "/api/state", status=401, Authorization=token)
+            self.request(
+                self.ui,
+                "/api/link",
+                dict(name="Example", kind="tests"),
+                401,
+                Authorization=token,
+            )
+        state = self.request(self.ui, "/api/state")
+        self.assertNotIn(self.state.session, json.dumps(state))
+        self.assertEqual(state["links"], [])
+        self.request(self.ui, "/api/stop", {}, 403, **{"X-DuckGuard": "0"})
 
     def test_separation_and_lifecycle(self):
         self.request(self.sensor, "/api/state", status=404)

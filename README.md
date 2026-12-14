@@ -16,7 +16,7 @@ cd duckguard
 python3 -B duckguard.py
 ```
 
-Open [DuckGuard](http://127.0.0.1:8787). Choose **Watch pilot** for recorded decisions, **Lab → Scripted demo** for a simulated comparison or **History** for all traces, including the incident drill. The dashboard, sensors and scripted runner use the Python standard library. No Patchbay dependency.
+Open the full private link printed by the terminal. It changes after every restart. Do not share that link. Choose **Watch pilot** for recorded decisions, **Lab → Scripted demo** for a simulated comparison or **History** for all traces, including the incident drill. The dashboard, sensors and scripted runner use the Python standard library. No Patchbay dependency.
 
 ## Try the firewall
 

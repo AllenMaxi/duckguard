@@ -94,9 +94,12 @@ async def serve(data):
             ):
                 return failure("Unsupported request.")
             decision, req = guard.admit(params.name, args)
-            while decision == "wait":
-                await asyncio.sleep(0.2)
-                decision = guard.consume(req)
+            if decision == "wait":
+                # Also bound the wait by a monotonic timer if the host clock moves back.
+                async with asyncio.timeout(gate.TTL):
+                    while decision == "wait":
+                        await asyncio.sleep(0.2)
+                        decision = guard.consume(req)
             if decision != "forward":
                 return failure("DuckGuard blocked this call.")
             # Forward only a named tool and its validated JSON values. No metadata,

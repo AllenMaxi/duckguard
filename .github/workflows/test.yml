@@ -13,3 +13,4 @@ jobs:
       - run: python -m pip install -r requirements-mcp.txt
       - run: python -B -m unittest -v
       - run: python -B lab.py --engine demo
+      - run: python -B drill.py > "$RUNNER_TEMP/actual.json" && diff -u docs/firewall-drill.json "$RUNNER_TEMP/actual.json"
