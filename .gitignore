@@ -1,0 +1,10 @@
+__pycache__/
+.ruff_cache/
+*.db*
+*.log
+.env*
+.DS_Store
+*.gguf
+.venv/
+*.mp4
+*.wav

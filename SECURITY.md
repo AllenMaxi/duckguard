@@ -1,0 +1,11 @@
+# Security boundary
+
+This is a research prototype for a trusted, single-user workstation. Keep both ports on loopback. Do not tunnel, reverse-proxy, forward or expose the dashboard, sensor service or inference server. Local processes can read the dashboard and initiate work. Browser origin checks are not user authentication.
+
+Only use decoys in environments you own or are authorized to test. No production credentials, real access grants, attribution or automated retaliation. Sensors record a link ID, local name, challenge, action, sequence and time. No request bodies, remote IPs or headers are saved by the sensor. The event budget is 90 accepted events per minute. Test events count toward this budget. Review the dashboard while it is running. Notifications are in-app only. No guarantee of delivery, timing or coverage.
+
+The local SQLite database retains up to 32 links, the latest 200 sensor events and bounded experiment history. Browser saves trim to 100 runs and MCP play saves keep up to 25 external scores. Revocation does not erase existing events. For disposable tests use a dedicated --data directory. Do not publish it. Scorecards and exported runs include model filenames and outcomes. Review before sharing.
+
+Use trusted Hermes source, model files, Python and llama.cpp binaries. The worker starts with an empty profile, restricted environment, no agent tools and a Python audit hook limiting socket connections to private inference. These are defense-in-depth measures, not an OS sandbox for untrusted code. The optional MCP bridge only exposes the tools of the selected role. It does not constrain other client capabilities.
+
+Please report vulnerabilities privately to the maintainer using GitHub private vulnerability reporting if enabled. Keep credentials and reproduction details out of public issues.

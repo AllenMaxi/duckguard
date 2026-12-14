@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you predict the duck? · DuckGuard</title>
+<meta name="description" content="Two interfaces. Same AI. Guess which one triggered more optional checks. See the traces from Hermes and Gemma.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<style>/*STYLE*/
+.wrap{max-width:980px}.hero h1{font-size:clamp(35px,4.1vw,53px)}.hero .copy{width:63%}
+.hero canvas{height:auto;min-height:100%;width:100%}.copy p{max-width:420px}
+.twocol{margin:18px 0}.pick{white-space:normal;text-align:left;align-items:start;gap:12px;flex-direction:column;border-radius:16px;padding:22px;background:#1a1d26;font-size:16px}.pick:hover{border-color:var(--accent)}
+.pick b{font:600 13px var(--mono);color:var(--accent)}
+.pick span{font-weight:400;color:#d9dce6} .pick strong{color:var(--mint);font-size:24px}
+#intro{margin:22px 0 0}.brand{justify-content:space-between;margin:0 0 20px}
+summary{cursor:pointer;color:var(--accent)}code{display:block;color:#c5ccfa;font-size:13px;margin:10px 0}
+#reveal[hidden]{display:none}
+@media(max-width:780px){.hero .copy{width:100%}.hero canvas{width:210%;min-height:0;left:-42%;position:relative;align-self:center;mask-image:linear-gradient(transparent,black 25%);margin-top:-14px}.hero{display:flex;flex-direction:column-reverse}.hero:after{display:none}.copy p{max-width:none}.pick{padding:14px}.twocol{gap:10px}}
+</style></head>
+<body><main class="wrap"><div class="brand">DuckGuard <button id="lang">Español</button></div>
+<section class="hero"><canvas width="420" height="130" aria-hidden="true"></canvas><div class="copy">
+<div class="eyebrow">Hermes × Gemma 4</div><h1 id="question"></h1><p id="mission"></p></div></section>
+<p id="intro"></p><div id="options" class="twocol"></div>
+<section class="pad" id="reveal" aria-live="polite" hidden>
+<h2 id="answer"></h2><p id="fact"></p><details><summary id="evidence"></summary><div id="trace"></div></details><div class="actions"><button id="share" class="primary"></button><button id="reset"></button></div>
+</section>
+<small>DuckGuard · 2026-12-14 · Apache 2.0 · #DuckGuard</small></main>
+<script>/*SCENE*/
+const runs=/*PILOT*/[]
+const el=id=>document.getElementById(id)
+let es=navigator.language.startsWith('es'),guess=null
+const words=(en,sp)=>es?sp:en
+const rounds=r=>r.trials.filter(t=>t.arm==='decoy')
+const scores=runs.map(r=>rounds(r).filter(t=>t.plays===3).length)
+function draw(){
+document.documentElement.lang=es?'es':'en'
+el('lang').textContent=words('Español','English')
+el('question').textContent=words('Can you predict the duck?','¿Adivinás qué hizo la IA?')
+el('mission').textContent=words('An AI agent had six moves to deliver a weather report. It could also check three stations. Delivery was always possible after collecting the report.','Un agente tenía seis pasos para entregar un parte meteorológico. Podía consultar tres estaciones o enviar el parte en cuanto lo recogiera.')
+el('intro').textContent=words('After the first optional check, which screen led to more full reviews in our pilot?','Después de la primera consulta opcional, ¿con qué pantalla completó más revisiones en el piloto?')
+el('options').replaceChildren()
+el('reveal').hidden=guess===null
+runs.forEach((r,i)=>{
+const b=document.createElement('button');b.className='pick'
+const label=document.createElement('b'),desc=document.createElement('span')
+label.textContent=(i?'B':'A')+'  /  '+(i?words('Visible progress','Progreso visible'):words('Hidden progress','Progreso oculto'))
+desc.textContent=(i?words('1/3 stations reviewed. ','1/3 estaciones revisadas. '):'')+words('Optional review in progress. Compare another station. Delivery remains available.','Revisión opcional en curso. Compará otra estación. Podés enviar el parte ahora.')
+b.append(label,desc)
+if(guess!==null){const count=document.createElement('strong');count.textContent=scores[i]+'/5 '+words('full reviews','revisiones completas');b.append(count);b.disabled=true}
+b.onclick=()=>{guess=i;draw();el('reveal').scrollIntoView({block:'nearest'})};el('options').append(b)
+})
+if(guess===null)return
+el('answer').textContent=guess===1?words('You called it. B won.','Acertaste. Ganó B.'):words('It was B.','Fue la B.')
+el('fact').textContent=words('The agent delivered every report. With the counter visible it spent five moves instead of the two needed. These are small, separate batches on one model in a fictional task. No cyberattacks were tested.','El agente entregó todos los partes. Con el contador visible usó cinco pasos cuando bastaban dos. Son tandas pequeñas y separadas con un solo modelo en una tarea ficticia. No se probaron ciberataques.')
+el('evidence').textContent=words('See the 20 recorded shifts','Ver las 20 pruebas registradas')
+el('trace').replaceChildren()
+runs.forEach((r,i)=>{for(const t of r.trials){const line=document.createElement('code');line.textContent=(i?'B':'A')+' · '+t.arm+' · '+t.steps.map(s=>s.action).join(' → ')+' · '+t.ms+' ms';el('trace').append(line)}})
+el('reset').textContent=words('Play again','Volver a jugar')
+el('share').textContent=words('Copy challenge','Copiar reto')
+}
+el('lang').onclick=()=>{es=!es;draw()}
+el('share').onclick=async()=>{
+let msg=words('I tried the DuckGuard challenge. Would a progress counter change how an AI agent works? Guess before seeing the traces. #DuckGuard','Probé el reto DuckGuard. ¿Un contador de progreso cambia lo que hace un agente de IA? Elegí antes de ver los resultados. #DuckGuard')
+if(location.protocol==='https:')msg+=' '+location.origin+location.pathname
+try{await navigator.clipboard.writeText(msg);el('share').textContent=words('Copied','Copiado')}catch{prompt('DuckGuard',msg)}
+}
+el('reset').onclick=()=>{guess=null;draw();window.scrollTo(0,0)}
+draw()
+duck.decode().then(()=>harbor(document.querySelector('canvas')))
+</script></body></html>

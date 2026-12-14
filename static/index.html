@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DuckGuard</title>
+    <link rel="icon" href="/duck.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="#overview" class="brand"
+          ><img src="/duck.svg" alt="" />DuckGuard</a
+        >
+        <nav aria-label="Main"></nav>
+        <span id="status" class="tag">Connecting</span>
+      </div>
+    </header>
+    <main class="wrap" id="root">Connecting to DuckGuard…</main>
+    <footer class="wrap">
+      <span>DuckGuard &nbsp; / &nbsp; v0.1.0</span
+      ><span>Apache 2.0 &nbsp; · &nbsp; Local only</span>
+    </footer>
+    <dialog></dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
