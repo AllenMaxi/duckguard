@@ -1,0 +1,123 @@
+/* Paired lab results */
+.comparison,
+.trace-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.comparison > div,
+.shift {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.comparison strong {
+  display: block;
+  margin: 6px 0;
+  font: 600 18px var(--mono);
+}
+.evidence {
+  margin: 12px 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.evidence summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px;
+  border-radius: 10px;
+}
+.evidence summary::-webkit-details-marker {
+  display: none;
+}
+.evidence summary:hover,
+.evidence[open] summary {
+  background: #20232d;
+}
+.pair-line,
+.signals {
+  display: flex;
+  gap: 6px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pair-line code {
+  color: var(--sub);
+  font-size: 13px;
+}
+.trace-link {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 600;
+}
+.trace-link::after {
+  content: " ＋";
+}
+.evidence[open] .trace-link::after {
+  content: " −";
+}
+.signals {
+  margin-top: 9px;
+  gap: 6px;
+}
+.signal {
+  font-size: 12px;
+  color: #bcd4ff;
+  background: #1e2b40;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.signal.retry,
+.signal.repeat {
+  background: #332c1a;
+  color: var(--accent);
+}
+.signal.invalid {
+  color: #ff979a;
+  background: #391e27;
+}
+.trace-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px;
+}
+.shift ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.shift li {
+  margin-top: 12px;
+}
+.shift code,
+.shift small b {
+  color: var(--accent);
+}
+.evidence > small {
+  margin: 0 12px 12px;
+}
+@media (max-width: 650px) {
+  .comparison,
+  .trace-grid {
+    grid-template-columns: 1fr;
+  }
+  .comparison > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .comparison strong {
+    margin: 0;
+  }
+  .comparison small:last-child {
+    flex-basis: 100%;
+  }
+  .pair-line code {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

@@ -52,6 +52,12 @@ python3 -B duckguard.py
 
 Open the full private link printed by the terminal. It changes after every restart. Do not share that link. Choose **Server → Recorded drill** to inspect the HTTP test, **Watch pilot** for recorded decisions, **Lab → Scripted demo** for a simulated comparison or **History** for all traces, including the incident drill. The dashboard, sensors and scripted runner use the Python standard library. No Patchbay dependency.
 
+### Inspect a decision
+
+Open **History → Three Stations → Results**. Across the five recorded pairs, both conditions delivered all five reports. The decoy shifts took 25 actions in total and the controls took 10. Select **Trace** on any pair to see the choices available at each turn, the action taken and its timestamp.
+
+A second station counts as a repeat. A retry means the scenario offered another attempt after an unsuccessful one. Skipping an optional step means the agent sent the report without taking that option. These labels describe choices. The lab measures delivery and cannot tell whether extra checks improved a forecast. [How to read the comparison](docs/METHOD.md#reading-a-paired-trace).
+
 ## Try the local MCP firewall
 
 Use Python 3.11+ on macOS or Linux. Run these commands in the DuckGuard directory. The drill runs in a temporary directory, independently of any live harness or existing policy.

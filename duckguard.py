@@ -16,6 +16,7 @@ import threading
 import time
 
 import lab
+import review
 import gate
 import server as control
 
@@ -61,6 +62,15 @@ class State:
                 if sys.prefix != sys.base_prefix
                 else (lab.PYTHON if lab.PYTHON.is_file() else sys.executable)
             )
+            pilots = [
+                json.loads(line)
+                for file in sorted((lab.HERE / "docs").glob("*.jsonl"))
+                for line in file.read_text().splitlines()
+            ]
+            runs = [
+                json.loads(r[0])
+                for r in self.db.execute("SELECT data FROM runs ORDER BY rowid DESC")
+            ]
             return dict(
                 dataArg=""
                 if Path(self.data) == Path.home() / ".duckguard"
@@ -87,21 +97,13 @@ class State:
                     self.data,
                 ],
                 incident=json.loads((lab.HERE / "docs/incident.json").read_text()),
-                pilots=[
-                    json.loads(line)
-                    for file in sorted((lab.HERE / "docs").glob("*.jsonl"))
-                    for line in file.read_text().splitlines()
-                ],
+                pilots=pilots,
+                runs=runs,
+                reviews={r["id"]: review.summarize(r) for r in pilots + runs},
                 links=self.all("SELECT * FROM links ORDER BY rowid DESC"),
                 events=self.all(
                     "SELECT seq,name,kind,action,ts FROM events ORDER BY seq DESC LIMIT 200"
                 ),
-                runs=[
-                    json.loads(r[0])
-                    for r in self.db.execute(
-                        "SELECT data FROM runs ORDER BY rowid DESC"
-                    )
-                ],
                 model=lab.MODEL.stem if lab.ready() else None,
                 scenarios=lab.SCENARIOS,
                 mission=lab.MISSION,
@@ -273,6 +275,7 @@ class Handler(BaseHTTPRequestHandler):
             "/": ("index.html", "text/html"),
             "/app.js": ("app.js", "text/javascript"),
             "/art.js": ("art.js", "text/javascript"),
+            "/review.css": ("review.css", "text/css"),
             "/style.css": ("style.css", "text/css"),
             "/duck.svg": ("duck.svg", "image/svg+xml"),
         }

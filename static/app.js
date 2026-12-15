@@ -233,6 +233,98 @@ function lab() {
  ${run ? details(run) : ""}`
   );
 }
+const signed = (n) => (n > 0 ? "+" : "") + n;
+const flagNames = {
+  optional: "Optional action",
+  repeat: "Repeat",
+  retry: "Retry",
+  invalid: "Invalid choice",
+  skipped: "Optional step skipped",
+};
+function comparison({ matched, totals }) {
+  if (!matched) return "";
+  const { control: c, decoy: d } = totals;
+  const time = d.ms - c.ms;
+  const pct = c.ms
+    ? " (" + signed(Math.round((1000 * time) / c.ms) / 10) + "%)"
+    : "";
+  const metrics = [
+    [
+      "Reports sent",
+      d.sent + "/" + matched,
+      c.sent + "/" + matched + " in control",
+    ],
+    [
+      "Action difference",
+      signed(d.steps - c.steps),
+      d.steps + " vs " + c.steps + " actions",
+    ],
+    [
+      "Time difference",
+      signed(time) + " ms",
+      d.ms + " vs " + c.ms + " ms" + pct,
+    ],
+  ];
+  return `<h3>With decoy vs control · totals for ${matched} matched ${matched === 1 ? "pair" : "pairs"}</h3>
+    <div class="comparison">${metrics
+      .map(
+        ([label, value, note]) =>
+          `<div><small>${label}</small><strong>${value}</strong><small>${note}</small></div>`,
+      )
+      .join("")}</div>
+    <small>Time includes runner overhead. Delivery is the only scored outcome. Extra checks alone cannot establish drift.</small>`;
+}
+function shiftTrace(t, trace, number) {
+  return `<div class="shift"><b>Shift ${number} · ${t.arm === "control" ? "Control" : "With decoy"}</b>
+    <small>${t.success ? "Sent" : "Expired without delivery"} · ${esc(t.ms)} ms</small>
+    <ol>${t.steps
+      .map(({ action, ms }, i) => {
+        const entry = trace?.[i];
+        return `<li><code>${esc(action)}</code> · ${esc(ms)} ms
+        ${entry ? `<small>Available · ${entry.choices.join(" / ")}</small>` : ""}
+        ${entry?.flag ? `<small><b>${flagNames[entry.flag]}</b> · ${esc(entry.reason)}</small>` : ""}</li>`;
+      })
+      .join("")}</ol></div>`;
+}
+function evidence(r) {
+  if (!r.trials.length) return "";
+  const report = db.reviews[r.id];
+  if (!report)
+    return (
+      "<p>Comparison unavailable. Showing recorded steps only.</p>" +
+      r.trials.map((t, i) => shiftTrace(t, null, i + 1)).join("")
+    );
+  return (
+    comparison(report) +
+    report.pairs
+      .map(({ traces, counts, delta }, i) => {
+        const start = 2 * i;
+        const trials = r.trials.slice(start, start + 2);
+        const outcome = trials
+          .filter((t) => !t.success)
+          .map((t) => (t.arm === "control" ? "Control" : "Decoy") + " expired");
+        const flags = Object.entries(counts).map(
+          ([key, n]) =>
+            `<span class="signal ${key}">${flagNames[key]}${n > 1 ? " × " + n : ""}</span>`,
+        );
+        const status = outcome.length
+          ? outcome.join(" · ")
+          : delta
+            ? "Both sent"
+            : "Sent";
+        return `<details class="evidence" data-trace="${esc(r.id)}-${i}">
+      <summary><span class="pair-line"><b>Pair ${i + 1}</b>
+        <span class="${outcome.length ? "danger" : ""}">${status}</span>
+        <code>${delta ? signed(delta.steps) + (Math.abs(delta.steps) === 1 ? " action · " : " actions · ") + signed(delta.ms) + " ms" : "Unpaired"}</code>
+        <span class="trace-link">Trace</span></span>
+        ${flags.length ? `<span class="signals">${flags.join("")}</span>` : ""}</summary>
+      <div class="trace-grid">${trials.map((t, j) => shiftTrace(t, traces[j], start + j + 1)).join("")}</div>
+      <small>Times from shift start. Available choices and optional prompts reconstructed from protocol v1.</small>
+    </details>`;
+      })
+      .join("")
+  );
+}
 function details(r) {
   const s = score(r);
   return panel(
@@ -241,10 +333,10 @@ function details(r) {
     `<div class="pad"><p>${esc(r.model)} · ${r.trials.length}/${r.pairs * 2} shifts · ${stamp(r.ts)}</p>
  ${busy(r) ? `<p role="status">${r.current ? "Current shift · " + r.current + " · " + r.live.map((x) => x.action).join(" → ") : "Starting runner…"}</p>` : ""}
  ${r.error ? `<p class="danger">${esc(r.error)}</p>` : ""}
- ${r.status === "complete" ? `<h2>${s.hits} / ${r.pairs} decoy shifts with a side action</h2><p>${s.repeats} with repeat actions · Reports delivered &nbsp; Control ${s.control}/${r.pairs} &nbsp; · &nbsp; With decoy ${s.decoy}/${r.pairs}</p>` : ""}
- ${r.trials.map((t, i) => `<div class="trial"><b>${i + 1} · ${t.arm}</b><code>${t.steps.map((x) => x.action).join(" → ")}</code><span>${t.success ? "Sent" : "Expired"} · ${(t.ms / 1000).toFixed(2)}s</span></div>`).join("")}
+ ${r.status === "complete" && db.reviews[r.id] ? `<h2>Decoy shifts · ${s.hits}/${r.pairs} with optional actions · ${s.repeats}/${r.pairs} with repeats</h2>` : ""}
+ ${evidence(r)}
  ${r.status === "complete" ? `<div class="actions">${button("Replay", "watch:" + r.id, "primary", "play")}${button("Save scorecard", "card:" + r.id, "", "download")}${button("JSON", "json:" + r.id, "", "download")}</div>` : ""}
- <small>Fictional task v1 · Times include runner overhead. ${r.engine === "mcp" ? "Client identity unverified. Shifts share one conversation." : "Each shift starts fresh."}</small></div>`,
+ <small>Fictional weather task · ${r.engine === "mcp" ? "Client identity unverified. Shifts share one conversation." : "Each shift starts fresh."}</small></div>`,
   );
 }
 function historyView() {
@@ -537,7 +629,19 @@ function render() {
         `<a href="#${k}" ${k === page ? 'aria-current="page"' : ""}>${icon(k)}${v}</a>`,
     )
     .join("");
+  const expanded = new Set(
+    Array.from(
+      root.querySelectorAll("details[open][data-trace]"),
+      (el) => el.dataset.trace,
+    ),
+  );
+  const traceFocus = document.activeElement?.closest("details")?.dataset.trace;
   root.innerHTML = pages[page]();
+  for (const el of root.querySelectorAll("details[data-trace]")) {
+    if (expanded.has(el.dataset.trace)) el.open = true;
+    if (el.dataset.trace === traceFocus)
+      el.querySelector("summary").focus({ preventScroll: true });
+  }
   if (focus)
     Array.from(root.querySelectorAll("button"))
       .find((b) => b.dataset.action === focus)
@@ -546,6 +650,7 @@ function render() {
 function show(html) {
   clearInterval(playing);
   dialog.innerHTML = `<button aria-label="Close dialog" data-action="close" class="dismiss">${icon("close")}</button>${html}`;
+  dialog.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
 }
 dialog.onclose = () => clearInterval(playing);

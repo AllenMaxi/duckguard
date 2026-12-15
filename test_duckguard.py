@@ -119,6 +119,19 @@ class Local(unittest.TestCase):
         self.assertEqual(state["links"], [])
         self.request(self.ui, "/api/stop", {}, 403, **{"X-DuckGuard": "0"})
 
+    def test_review_is_separate_from_raw_runs(self):
+        run = json.loads((lab.HERE / "docs/stations.jsonl").read_text())
+        run["id"] = "local-example"
+        self.state.save(run)
+        state = self.request(self.ui, "/api/state")
+        self.assertEqual(state["runs"], [run])
+        for item in state["pilots"] + state["runs"]:
+            self.assertEqual(state["reviews"][item["id"]]["matched"], item["pairs"])
+        first = state["reviews"][run["id"]]["pairs"][0]
+        self.assertEqual(first["delta"], {"steps": 3, "ms": 793})
+        self.assertEqual(first["counts"], {"optional": 1, "repeat": 2})
+        self.assertNotIn("reviews", self.state.snapshot()["runs"][0])
+
     def test_separation_and_lifecycle(self):
         self.request(self.sensor, "/api/state", status=404)
         self.request(self.ui, "/api/state", Host="other.local", status=403)
